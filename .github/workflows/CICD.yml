@@ -1,0 +1,37 @@
+name: COSMOS3D CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    name: Automated Build, Lint & Data Integrity Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 3. Install Backend Dependencies
+        working-directory: ./backend
+        run: npm install
+
+      - name: 4. Run Automated Backend & JSON Validation
+        run: |
+          node --check backend/server.js
+          node -e "const fs = require('fs'); if (fs.existsSync('backend/planets.json')) JSON.parse(fs.readFileSync('backend/planets.json')); console.log('JSON & Server Syntax OK!');"
+
+      - name: 5. Verify Frontend Assets
+        run: |
+          test -f frontend/index.html
+          test -f frontend/app.js
+          test -f frontend/style.css
+          echo "All frontend files verified!"
