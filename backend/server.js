@@ -15,11 +15,7 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'aliyamhmd1207@gmail.com')
 app.use(cors());
 app.use(express.json());
 
-const fs = require('fs');
-const path = require('path');
-
-const planets = require('./planets.json');
-let planets = JSON.parse(fs.readFileSync(PLANETS_FILE, 'utf8'));
+let planets = require('./planets.json');
 
 let quizScores = [];
 
