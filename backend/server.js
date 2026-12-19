@@ -18,7 +18,7 @@ app.use(express.json());
 const fs = require('fs');
 const path = require('path');
 
-const PLANETS_FILE = path.join(__dirname, 'planets.json');
+const planets = require('./planets.json');
 let planets = JSON.parse(fs.readFileSync(PLANETS_FILE, 'utf8'));
 
 let quizScores = [];
