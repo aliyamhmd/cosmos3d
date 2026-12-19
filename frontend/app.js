@@ -2,7 +2,6 @@ const API_BASE_URL = window.location.hostname === 'localhost' || window.location
   ? 'http://localhost:3000'
   : '';
 
-// GANTI DENGAN CLIENT ID DARI GOOGLE CLOUD CONSOLE KAMU:
 const GOOGLE_CLIENT_ID = '456287912567-uqm6jmskuk5q3lda3uculdi68hcu07l9.apps.googleusercontent.com';
 
 const FALLBACK_PLANETS = [
@@ -25,7 +24,6 @@ async function initCosmos() {
   let solarData = FALLBACK_PLANETS;
   const planetMeshes = [];
 
-  // Role tidak lagi bisa diganti manual; sepenuhnya dikontrol oleh hasil autentikasi server
   function applyUserRole(role) {
     currentRole = role;
     const badge = document.getElementById('role-status-badge');
@@ -66,46 +64,61 @@ async function initCosmos() {
     document.getElementById('quiz-rbac-badge').innerText = `Role: ${currentRole.toUpperCase()}`;
     if (currentRole === 'guest') {
       container.innerHTML = `<p class="text-xs text-amber-400">🔒 Fitur kuis evaluasi terkunci untuk <b>Guest</b>. Silakan klik <b>Sign in with Google</b> di kanan atas menggunakan akun Student atau Admin untuk mengerjakan kuis.</p>`;
-    } else {
-      container.innerHTML = `
-        <p class="text-xs text-slate-200 font-medium mb-2">${selectedPlanet.quiz.question}</p>
-        <form onsubmit="window.checkQuizAnswer(event)" class="flex gap-2">
-          <input type="text" id="quiz-user-answer" required placeholder="Ketik jawaban berdasarkan materi di atas..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+      return;
+    }
+
+    const quizList = selectedPlanet.quizzes || (selectedPlanet.quiz ? [selectedPlanet.quiz] : []);
+    if (quizList.length === 0) {
+      container.innerHTML = `<p class="text-xs text-slate-400">Belum ada soal kuis untuk objek ini.</p>`;
+      return;
+    }
+
+    container.innerHTML = quizList.map((q, idx) => `
+      <div class="mb-3 pb-3 border-b border-slate-700/50 last:border-0 last:mb-0 last:pb-0">
+        <p class="text-xs text-slate-200 font-medium mb-1.5">${idx + 1}. ${q.question}</p>
+        <form onsubmit="window.checkQuizAnswer(event, ${idx})" class="flex gap-2">
+          <input type="text" id="quiz-user-answer-${idx}" required placeholder="Ketik jawaban..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
           <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Jawab</button>
         </form>
-        <p id="quiz-feedback" class="text-xs mt-2 font-medium"></p>
-      `;
-    }
+        <p id="quiz-feedback-${idx}" class="text-xs mt-1.5 font-medium"></p>
+      </div>
+    `).join('');
   };
 
-  window.checkQuizAnswer = async function (e) {
+  window.checkQuizAnswer = async function (e, idx) {
     e.preventDefault();
-    const userAns = document.getElementById('quiz-user-answer').value.trim();
-    const feedback = document.getElementById('quiz-feedback');
+    const quizList = selectedPlanet.quizzes || (selectedPlanet.quiz ? [selectedPlanet.quiz] : []);
+    const currentQuiz = quizList[idx];
+    const userAns = document.getElementById(`quiz-user-answer-${idx}`).value.trim();
+    const feedback = document.getElementById(`quiz-feedback-${idx}`);
     try {
       const response = await fetch(`${API_BASE_URL}/api/quiz/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-user-role': currentRole },
-        body: JSON.stringify({ planetId: selectedPlanet.id, answer: userAns, userName: currentUser ? currentUser.name : 'Student' })
+        body: JSON.stringify({
+          planetId: selectedPlanet.id,
+          quizIndex: idx,
+          answer: userAns,
+          userName: currentUser ? currentUser.name : 'Student'
+        })
       });
       const result = await response.json();
       if (!response.ok) {
-        feedback.className = 'text-xs mt-2 font-semibold text-rose-400';
+        feedback.className = 'text-xs mt-1.5 font-semibold text-rose-400';
         feedback.innerText = `⛔ ${result.message}`;
         return;
       }
-      feedback.className = result.isCorrect ? 'text-xs mt-2 font-semibold text-emerald-400' : 'text-xs mt-2 font-semibold text-rose-400';
+      feedback.className = result.isCorrect ? 'text-xs mt-1.5 font-semibold text-emerald-400' : 'text-xs mt-1.5 font-semibold text-rose-400';
       feedback.innerText = result.isCorrect
         ? `✅ Benar! Jawaban: "${result.correctAnswer}". (+${result.points} Poin)`
         : `❌ Kurang tepat. Coba baca kembali materi di atas (Kata kunci: "${result.correctAnswer}").`;
     } catch {
-      const isCorrect = userAns.toLowerCase().includes(selectedPlanet.quiz.answer.toLowerCase());
-      feedback.className = isCorrect ? 'text-xs mt-2 font-semibold text-emerald-400' : 'text-xs mt-2 font-semibold text-rose-400';
-      feedback.innerText = isCorrect ? `✅ Benar! (+100 Poin)` : `❌ Kurang tepat. Jawaban: "${selectedPlanet.quiz.answer}"`;
+      const isCorrect = userAns.toLowerCase().includes(currentQuiz.answer.toLowerCase());
+      feedback.className = isCorrect ? 'text-xs mt-1.5 font-semibold text-emerald-400' : 'text-xs mt-1.5 font-semibold text-rose-400';
+      feedback.innerText = isCorrect ? `✅ Benar! (+100 Poin)` : `❌ Kurang tepat. Jawaban: "${currentQuiz.answer}"`;
     }
   };
 
-  // Proteksi ganda: hanya izinkan buka modal jika role benar-benar 'admin'
   window.openAdminModal = function () {
     if (currentRole !== 'admin') {
       alert('⛔ Akses Ditolak! Halaman ini hanya untuk email Admin terdaftar.');
@@ -113,18 +126,20 @@ async function initCosmos() {
     }
     const select = document.getElementById('admin-planet-select');
     const currentPlanet = solarData.find((p) => p.id === select.value) || solarData[0];
+    const firstQuiz = (currentPlanet.quizzes && currentPlanet.quizzes[0]) || currentPlanet.quiz || { question: '', answer: '' };
     document.getElementById('admin-desc-input').value = currentPlanet.desc;
-    document.getElementById('admin-quiz-q').value = currentPlanet.quiz.question;
-    document.getElementById('admin-quiz-a').value = currentPlanet.quiz.answer;
+    document.getElementById('admin-quiz-q').value = firstQuiz.question;
+    document.getElementById('admin-quiz-a').value = firstQuiz.answer;
     document.getElementById('admin-modal').classList.remove('hidden');
   };
 
   document.getElementById('admin-planet-select').addEventListener('change', (e) => {
     const p = solarData.find((item) => item.id === e.target.value);
     if (p) {
+      const firstQuiz = (p.quizzes && p.quizzes[0]) || p.quiz || { question: '', answer: '' };
       document.getElementById('admin-desc-input').value = p.desc;
-      document.getElementById('admin-quiz-q').value = p.quiz.question;
-      document.getElementById('admin-quiz-a').value = p.quiz.answer;
+      document.getElementById('admin-quiz-q').value = firstQuiz.question;
+      document.getElementById('admin-quiz-a').value = firstQuiz.answer;
     }
   });
 
@@ -152,12 +167,20 @@ async function initCosmos() {
     const targetData = solarData.find((p) => p.id === targetId);
     if (targetData) {
       targetData.desc = desc;
-      targetData.quiz = { question, answer };
+      if (targetData.quizzes && targetData.quizzes.length > 0) {
+        targetData.quizzes[0] = { question, answer };
+      } else {
+        targetData.quiz = { question, answer };
+      }
     }
     const targetMesh = planetMeshes.find((m) => m.userData.id === targetId);
     if (targetMesh) {
       targetMesh.userData.desc = desc;
-      targetMesh.userData.quiz = { question, answer };
+      if (targetMesh.userData.quizzes && targetMesh.userData.quizzes.length > 0) {
+        targetMesh.userData.quizzes[0] = { question, answer };
+      } else {
+        targetMesh.userData.quiz = { question, answer };
+      }
     }
     alert(`✅ Materi & Kuis berhasil diperbarui!`);
     window.closeModal('admin-modal');
@@ -165,7 +188,6 @@ async function initCosmos() {
 
   window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
 
-  // --- GOOGLE OAUTH2 ---
   function initGoogleOAuth() {
     if (typeof google === 'undefined' || !google.accounts) {
       setTimeout(initGoogleOAuth, 300);
@@ -212,7 +234,6 @@ async function initCosmos() {
     applyUserRole('guest');
   };
 
-  // --- AMBIL DATA PLANET ---
   try {
     const response = await fetch(`${API_BASE_URL}/api/planets`);
     const result = await response.json();
@@ -239,7 +260,6 @@ async function initCosmos() {
     adminSelect.appendChild(opt);
   });
 
-  // --- RENDER 3D THREE.JS ---
   try {
     const container = document.getElementById('canvas-container');
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false });

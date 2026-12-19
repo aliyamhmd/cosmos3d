@@ -19,20 +19,17 @@
     </div>
 
     <div class="flex items-center gap-3 flex-wrap">
-      <!-- Status RBAC Aktif (Terkunci oleh Autentikasi Google) -->
       <div class="flex items-center bg-slate-800/90 rounded-lg px-3 py-1.5 text-xs border border-slate-700 gap-2">
         <span class="text-slate-400 font-medium">Status Akses:</span>
         <span id="role-status-badge" class="px-2.5 py-0.5 rounded-md font-bold bg-slate-700 text-slate-200">GUEST (Belum Login)</span>
       </div>
 
-      <!-- Tombol Resmi Google OAuth2 -->
       <div id="google-signin-wrapper"></div>
       <button id="logout-btn" onclick="logoutGoogle()" class="hidden flex items-center gap-2 bg-slate-800 hover:bg-rose-900/60 text-white text-xs px-3 py-2 rounded-lg border border-emerald-500 transition">
         <img id="user-avatar" src="" alt="avatar" class="w-4 h-4 rounded-full">
         <span id="auth-btn-text">Logout</span>
       </button>
 
-      <!-- Tombol Khusus Admin (Hanya muncul jika email cocok dengan ADMIN_EMAILS) -->
       <button id="admin-panel-btn" onclick="openAdminModal()" class="hidden bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs px-3 py-2 rounded-lg font-semibold shadow-lg transition">
         + Kelola Materi & Kuis
       </button>
@@ -62,7 +59,6 @@
     <div id="planet-shortcuts" class="flex flex-wrap gap-1.5 max-w-[240px]"></div>
   </div>
 
-  <!-- Modal Materi Pembelajaran & Kuis -->
   <div id="planet-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scroll">
       <button onclick="closeModal('planet-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-white bg-slate-800 rounded-full w-8 h-8 flex items-center justify-center">✕</button>
@@ -90,7 +86,6 @@
         </div>
       </div>
 
-      <!-- Bagian Materi Pembelajaran -->
       <div class="mb-5 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
         <div class="flex items-center justify-between mb-2">
           <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">📖 Materi Pembelajaran Astronomi</h4>
@@ -99,7 +94,6 @@
         <p id="modal-desc" class="text-sm text-slate-200 leading-relaxed text-justify"></p>
       </div>
 
-      <!-- Bagian Kuis Pemahaman -->
       <div class="border-t border-slate-800 pt-4">
         <div class="flex justify-between items-center mb-2">
           <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider">🧠 Kuis Evaluasi Pemahaman</h4>
@@ -110,7 +104,6 @@
     </div>
   </div>
 
-  <!-- Modal Khusus Admin -->
   <div id="admin-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 relative">
       <button onclick="closeModal('admin-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">✕</button>
